@@ -1,0 +1,9 @@
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+# only for scripts/download_data.py
+huggingface_hub[hf_xet]>=0.32
+# only for running the tests with pytest (they also run as plain scripts)
+pytest>=7
+# only for the figure of scripts/didactic_example.py
+matplotlib>=3.7

@@ -1,0 +1,35 @@
+{
+  "n_folds": 10,
+  "n_votes": 1848981,
+  "n_judges": 13467,
+  "fit_seconds_total": {
+    "davidson_beaver": 1272.5639606509358,
+    "restricted": 197213.35708401096,
+    "proposed": 248418.2942281207
+  },
+  "models": {
+    "davidson_beaver": {
+      "log_score": -0.8797635375165528,
+      "tie_brier": 0.10199310588424061,
+      "tie_log_score": -0.354177342727104
+    },
+    "restricted": {
+      "log_score": -0.8508047304063954,
+      "tie_brier": 0.09602977877328944,
+      "tie_log_score": -0.3320204467031169,
+      "delta_log_score": 0.02895880711015745,
+      "delta_log_score_se": 0.0016952911722729047,
+      "delta_tie_brier": 0.005963327110951161,
+      "delta_tie_brier_se": 0.00025395293009021925
+    },
+    "proposed": {
+      "log_score": -0.8208872436041821,
+      "tie_brier": 0.08951269350010758,
+      "tie_log_score": -0.3116765952886128,
+      "delta_log_score": 0.058876293912370585,
+      "delta_log_score_se": 0.002002059422502486,
+      "delta_tie_brier": 0.012480412384133008,
+      "delta_tie_brier_se": 0.00045953151477581616
+    }
+  }
+}

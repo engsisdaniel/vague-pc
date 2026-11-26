@@ -1,0 +1,96 @@
+{
+  "main_fits": {
+    "proposed": {
+      "stored": -1486094.6143482854,
+      "recomputed": -1486094.6143482854,
+      "recentred": -1486094.609384002
+    },
+    "proposed_eta0": {
+      "stored": -1486135.4332136977,
+      "recomputed": -1486135.4332136977,
+      "recentred": -1486135.4341986864
+    },
+    "restricted": {
+      "stored": -1534396.8674316583,
+      "recomputed": -1534396.8674316583,
+      "recentred": -1534396.7742874
+    },
+    "restricted_eta0": {
+      "stored": -1534487.0871006418,
+      "recomputed": -1534487.0871006418,
+      "recentred": -1534487.0702334673
+    }
+  },
+  "null_points": {
+    "proposed_eta0": {
+      "stored_recentred": -1486135.4341986864,
+      "points": {
+        "proposed": {
+          "null_loglik_at_point": -1486226.9480303852,
+          "minus_stored_null": -91.51383169880137
+        },
+        "penumbral": {
+          "null_loglik_at_point": -1486206.607752894,
+          "minus_stored_null": -71.17355420766398
+        },
+        "rq5_colour_balance_u_only": {
+          "null_loglik_at_point": -1486184.9040587326,
+          "minus_stored_null": -49.46986004617065
+        },
+        "rq5_drop_colour_balance": {
+          "null_loglik_at_point": -1486151.4215713684,
+          "minus_stored_null": -15.987372681964189
+        },
+        "rq5_drop_contrast": {
+          "null_loglik_at_point": -1486146.5510406026,
+          "minus_stored_null": -11.116841916227713
+        },
+        "rq5_drop_exposure": {
+          "null_loglik_at_point": -1486170.0760985839,
+          "minus_stored_null": -34.64189989748411
+        },
+        "rq5_drop_saturation": {
+          "null_loglik_at_point": -1486286.409658282,
+          "minus_stored_null": -150.9754595956765
+        },
+        "rq5_epsilon_0.0": {
+          "null_loglik_at_point": -1486194.4326718303,
+          "minus_stored_null": -58.99847314390354
+        },
+        "rq5_epsilon_0.05": {
+          "null_loglik_at_point": -1486268.7773984014,
+          "minus_stored_null": -133.34319971501827
+        },
+        "rq5_link_sqrt": {
+          "null_loglik_at_point": -1486268.6886631977,
+          "minus_stored_null": -133.25446451129392
+        },
+        "rq5_membership_gaussian": {
+          "null_loglik_at_point": -1486307.9686757175,
+          "minus_stored_null": -172.53447703109123
+        },
+        "rq5_membership_linear": {
+          "null_loglik_at_point": -1486440.0284136091,
+          "minus_stored_null": -304.5942149227485
+        },
+        "rq5_weights_bounded": {
+          "null_loglik_at_point": -1486174.5068565542,
+          "minus_stored_null": -39.072657867800444
+        }
+      },
+      "best_source": "rq5_drop_contrast",
+      "best_gap": -11.116841916227713
+    },
+    "restricted_eta0": {
+      "stored_recentred": -1534487.0702334673,
+      "points": {
+        "restricted": {
+          "null_loglik_at_point": -1534632.6165750907,
+          "minus_stored_null": -145.54634162341245
+        }
+      },
+      "best_source": "restricted",
+      "best_gap": -145.54634162341245
+    }
+  }
+}

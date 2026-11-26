@@ -1,0 +1,38 @@
+{
+  "n_pairs": 73965,
+  "share_vague": 0.7427702291624417,
+  "mean_v": 0.25732646522003655,
+  "share_dominated": 0.2572162509294937,
+  "share_equivalent": 1.351990806462516e-05,
+  "controls": {
+    "left": 74819,
+    "right": 74856,
+    "tie": 294206
+  },
+  "log_gamma_controls": -0.0004944045532477132,
+  "corr_lightness_contrast": 0.2129555246096595,
+  "settings": {
+    "epsilon": 0.02,
+    "membership": "ranks",
+    "weights": "simplex",
+    "n_weights": 20000,
+    "dimensions": {
+      "exposure": [
+        "lightness"
+      ],
+      "contrast": [
+        "std"
+      ],
+      "saturation": [
+        "saturation"
+      ],
+      "colour_balance": [
+        "chroma_u",
+        "chroma_v"
+      ]
+    },
+    "gamma_mode": "controls"
+  },
+  "corr_v_strength_gap": -0.035109293572057686,
+  "corr_p_zero_strength_gap": -0.04902818705497578
+}

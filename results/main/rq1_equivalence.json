@@ -1,0 +1,106 @@
+{
+  "fits": {
+    "equivalence": {
+      "model": "equivalence",
+      "loglik": -1485919.7581860176,
+      "success": false,
+      "iterations": 933,
+      "evaluations": 1037,
+      "seconds": 11468.092768485076,
+      "grad_max": 0.16399996629101427,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": 1.1103708492165987,
+        "eta": -0.2559445979045892,
+        "zeta": 1.2258573264247348,
+        "c1": -6.285258163080918,
+        "c2": 5.354821059884867,
+        "log_tau": 0.8544081167521677,
+        "tau": 2.34998305326194,
+        "nu0": 3.0354838925512797
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1485904.5381130385,
+        "difference": 15.2200729791075
+      }
+    },
+    "equivalence_eta0": {
+      "model": "equivalence_eta0",
+      "loglik": -1486069.3287054321,
+      "success": false,
+      "iterations": 1057,
+      "evaluations": 1178,
+      "seconds": 13290.40945887391,
+      "grad_max": 0.08272183729604665,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": 1.0964929498824916,
+        "eta": 0.0,
+        "zeta": 0.44015327196514714,
+        "c1": -6.309356318200506,
+        "c2": 5.370251595359035,
+        "log_tau": 0.8549717258644118,
+        "tau": 2.351307898436714,
+        "nu0": 2.993648716281391
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1486054.0815541698,
+        "difference": 15.247151262359694
+      }
+    }
+  },
+  "test_eta_given_p0": {
+    "parameter": "eta",
+    "estimate": -0.2559445979045892,
+    "LR": 299.1410388289951,
+    "p_one_sided": 1.0
+  },
+  "test_zeta": {
+    "parameter": "zeta",
+    "estimate": 1.2258573264247348,
+    "LR": 349.818257576786,
+    "p_one_sided": 2.3210613834619885e-78
+  },
+  "test_zeta_given_eta0": {
+    "parameter": "zeta",
+    "estimate": 0.44015327196514714,
+    "LR": 132.23863977519795,
+    "p_one_sided": 6.633623537469328e-31
+  },
+  "corr_v_p0": 0.5980101147403113,
+  "share_votes_p0_positive": 0.7907079629266066,
+  "se_eta": {
+    "parameter": "eta",
+    "estimate": -0.2559445979045892,
+    "se": 0.01650143197423127,
+    "level": 0.95,
+    "ci": [
+      -0.28828681026742015,
+      -0.2236023855417582
+    ],
+    "at_optimum": true,
+    "profile_loglik": [
+      -1485925.4626599732,
+      -1485923.2348548532
+    ]
+  },
+  "se_zeta": {
+    "parameter": "zeta",
+    "estimate": 1.2258573264247348,
+    "se": 0.07433409720605579,
+    "level": 0.95,
+    "ci": [
+      1.080165173077566,
+      1.3715494797719034
+    ],
+    "at_optimum": true,
+    "profile_loglik": [
+      -1485919.997418054,
+      -1485919.9713969738
+    ]
+  }
+}

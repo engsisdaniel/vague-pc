@@ -1,0 +1,153 @@
+{
+  "fits": {
+    "davidson_beaver": {
+      "model": "davidson_beaver",
+      "loglik": -1596005.8030247285,
+      "success": true,
+      "iterations": 132,
+      "evaluations": 152,
+      "seconds": 222.1345357610262,
+      "grad_max": 0.016735591842007125,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": -1.1900877012856095,
+        "nu0": 0.30419458464066274
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1596005.8030247285,
+        "difference": 0.0
+      }
+    },
+    "restricted": {
+      "model": "restricted",
+      "loglik": -1534396.8674316583,
+      "success": false,
+      "iterations": 7308,
+      "evaluations": 7663,
+      "seconds": 104564.76321538398,
+      "grad_max": 0.5795806772748667,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": -0.3366267655433368,
+        "eta": -0.13403385285972294,
+        "log_tau": 0.8280333814680139,
+        "tau": 2.2888130890306027,
+        "nu0": 0.7141753450120393
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1534381.8060706593,
+        "difference": 15.061360999010503
+      }
+    },
+    "restricted_eta0": {
+      "model": "restricted_eta0",
+      "loglik": -1534487.0871006418,
+      "success": false,
+      "iterations": 7005,
+      "evaluations": 7412,
+      "seconds": 71082.60791741702,
+      "grad_max": 0.7249918023968029,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": -0.3755431376081798,
+        "eta": 0.0,
+        "log_tau": 0.8260251649965404,
+        "tau": 2.284221269112493,
+        "nu0": 0.686916087492251
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1534472.280506983,
+        "difference": 14.806593658868223
+      }
+    },
+    "proposed": {
+      "model": "proposed",
+      "loglik": -1486094.667314806,
+      "success": false,
+      "iterations": 665,
+      "evaluations": 755,
+      "seconds": 14884.281507584034,
+      "grad_max": 0.6501481729090425,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": 1.152299877548682,
+        "eta": -0.10571676411550535,
+        "c1": -6.315383860182595,
+        "c2": 5.370688375741224,
+        "log_tau": 0.8552991132592151,
+        "tau": 2.352077813027253,
+        "nu0": 3.1654647255949215
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1486079.3950619474,
+        "difference": 15.272252858616412
+      }
+    },
+    "proposed_eta0": {
+      "model": "proposed_eta0",
+      "loglik": -1486135.4480253197,
+      "success": false,
+      "iterations": 685,
+      "evaluations": 774,
+      "seconds": 11747.24708247499,
+      "grad_max": 0.1858584788985333,
+      "n_votes": 1848981,
+      "n_judges": 13467,
+      "parameters": {
+        "log_nu0": 1.124865197706582,
+        "eta": 0.0,
+        "c1": -6.316775331018995,
+        "c2": 5.372228747719265,
+        "log_tau": 0.8551798363127016,
+        "tau": 2.351797281098581,
+        "nu0": 3.0798016566076387
+      },
+      "quadrature_check": {
+        "n_nodes": 21,
+        "loglik": -1486120.1884573787,
+        "difference": 15.259567941073328
+      }
+    }
+  },
+  "test_proposed": {
+    "parameter": "eta",
+    "estimate": -0.10571676411550535,
+    "LR": 81.56142102740705,
+    "p_one_sided": 1.0
+  },
+  "test_restricted": {
+    "parameter": "eta",
+    "estimate": -0.13403385285972294,
+    "LR": 180.43933796696365,
+    "p_one_sided": 1.0
+  },
+  "test_proposed_gamma1": {
+    "parameter": "eta",
+    "estimate": -0.10574995397517012,
+    "LR": 81.59902636520565,
+    "p_one_sided": 1.0
+  },
+  "se_proposed": {
+    "parameter": "eta",
+    "estimate": -0.10571676411550535,
+    "se": 0.012077189079288567,
+    "level": 0.95,
+    "ci": [
+      -0.1293876197453914,
+      -0.0820459084856193
+    ],
+    "at_optimum": true,
+    "profile_loglik": [
+      -1486103.7825116185,
+      -1486102.692017743
+    ]
+  }
+}

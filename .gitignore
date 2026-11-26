@@ -1,0 +1,8 @@
+# data are downloaded at a pinned revision (scripts/download_data.py), not versioned here
+data/
+cache/
+results/**/fits/*.partial.npz
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
