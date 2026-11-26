@@ -117,7 +117,8 @@ python scripts/inspect_data.py
 # quick end-to-end run on a subsample (pipeline check only, not for inference)
 python scripts/run_analysis.py --steps all --scenes 150 --min-votes 10 --folds 2
 
-# full empirical analysis (main group), with profile standard errors; --refine
+# full empirical analysis (main group); --se adds the standard error of eta from the
+# curvature of the log-likelihood at eta +/- 0.05 (Wald interval); --refine
 # cross-refits the nested pairs so that the likelihood ratios compare optima;
 # caffeinate keeps macOS awake, --jobs parallelises cross-validation and sensitivity fits
 caffeinate -i python scripts/run_analysis.py --steps index,refine,rq1,rq1d,rq4,rq5,rq2 --refine --se --nodes 15 --jobs 3
@@ -135,7 +136,8 @@ caffeinate -i python scripts/run_analysis.py --steps index,refine,rq1 --group lo
 python scripts/didactic_example.py
 
 # simulation study
-python scripts/run_simulation.py --reps 200 --jobs 4 --se --mixture
+# (the paper reports 100 replicates per cell of the sequential generator)
+python scripts/run_simulation.py --reps 100 --jobs 4 --se --mixture
 ```
 
 Research questions answered by `scripts/run_analysis.py`:
@@ -143,11 +145,11 @@ Research questions answered by `scripts/run_analysis.py`:
 | Step | Question | Output |
 |---|---|---|
 | `index` | distribution of the index; confounding with strength differences | `index_summary.json`, `index_pairs.csv` |
-| `rq1` | is there an effect of vagueness on the tie propensity ($\eta > 0$)? | `rq1.json` |
+| `rq1` | is there an effect of vagueness on the tie propensity, in either direction ($\eta \ne 0$, two-sided likelihood-ratio test)? | `rq1.json` |
 | `rq1d` | is the effect of vagueness explained by equivalence on the dimensions? (diagnostic: adds $\zeta\,P^{0}_{ij}$ to $\log\nu_{ij}$) | `rq1_equivalence.json` |
 | `rq2` | does the model predict judgments of unseen judges better than Davidson–Beaver? (also RQ3: tie scores and calibration) | `rq2_rq3_cross_validation.json`, `rq3_calibration_*.csv` |
 | `rq4` | do dominated pairs show excess ties (penumbral test)? | `rq4.json` |
-| `rq5` | are the conclusions robust to the residual choices? | `rq5_sensitivity.csv` |
+| `rq5` | are the sign and significance of $\hat\eta$ robust to the designer's choices in the construction of the index? | `rq5_sensitivity.csv` |
 
 `scripts/describe_ties.py` tabulates tie rates by $v_{ij}$ and $P^{0}_{ij}$ and fits a
 logistic approximation of the tie event (`ties_by_p0_v*.csv`, `ties_logit*.json`), used
@@ -169,6 +171,9 @@ sequential and mixture models.
 
 Results are written to `results/<group>/`. Fitted models are stored in
 `results/<group>/fits/` and reused as warm starts; delete a file there to refit.
+The fits behind the paper are versioned in this repository, so the reported numbers
+and `scripts/check_convergence.py` can be checked without refitting (the full analysis
+took about 8.7 days); interrupted fits (`*.partial.npz`) are not versioned.
 
 **Runtime.** The full main group has 1,848,981 votes on real pairs, 13,467 judges and
 4,931 scenes. The running time of every fit and step is written to
@@ -183,7 +188,10 @@ The full simulation factorial is much more expensive; reduce `--reps` or the fac
 ## Reproducibility
 
 * Data at a pinned revision; every analysis choice in `vaguepc/config.py`.
-* Fixed seeds for the Monte Carlo precisifications, the folds and the simulation.
+* Fixed seeds: `SEED = 20261031` in `vaguepc/config.py` for the Monte Carlo
+  precisifications and the folds; in the simulation, replicate `r` of cell `c` uses
+  `SEED + 10000 * c + r`, recorded in the `seed` column of
+  `results/simulation/replications.csv`.
 * The vagueness index uses only image features, never the votes or the aggregated
   scores (`mos`) of the source data.
 * Each fit reports convergence, the largest free-parameter gradient and a quadrature
@@ -193,6 +201,9 @@ The full simulation factorial is much more expensive; reduce `--reps` or the fac
   data preparation, the vagueness index, each fit and each step). Fit summaries report
   iterations, objective evaluations and wall-clock time; simulation rows report the
   time and iterations of every fit.
+* The stored results were produced before this repository was created, so their
+  `environment.json` files record `git_commit: null`; they correspond to the initial
+  commit of the repository (`vaguepc` 0.1.0).
 
 ## Repository structure
 
