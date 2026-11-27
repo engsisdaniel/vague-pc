@@ -16,6 +16,67 @@ This repository contains the code and the analysis protocol of the paper
   Gauss–Hermite quadrature), the **tests** and the **evaluation by judge**;
 * the **empirical analysis** of the REPID dataset and a **simulation study**.
 
+The package is meant to be used in other applications too: the public interface
+(`vagueness_index` and `VaguePC`) does not depend on the REPID data, and the code is
+released under the MIT license, so anyone may use, modify and redistribute it for any
+purpose.
+
+## Using the model with your own data
+
+Install from GitHub (Python 3.10 or later):
+
+```bash
+pip install git+https://github.com/engsisdaniel/vague-pc
+```
+
+You need, for each judgment, the two items (the one shown first and the other one), the
+answer (`"left"`, `"right"` or `"tie"`) and, ideally, the judge; and, for each item, its
+suitability on the dimensions of the question asked to the judges, measured from a
+source independent of the judgments (attributes, expert ratings, a separate rating
+task). Higher suitability means the item satisfies the dimension better.
+
+```python
+import numpy as np
+import pandas as pd
+from vaguepc import VaguePC, vagueness_index
+
+# items: one row per item, one column per dimension (suitability scores)
+items = pd.DataFrame({"comfort": [...], "price": [...], "design": [...]},
+                     index=["A", "B", "C", ...])
+# judgments: one row per answer
+judgments = pd.DataFrame({"left": [...], "right": [...], "outcome": [...], "judge": [...]})
+
+# 1. vagueness index of every compared pair
+pos = {item: k for k, item in enumerate(items.index)}
+pairs = judgments[["left", "right"]].drop_duplicates()
+index = vagueness_index(items.to_numpy(),
+                        np.column_stack([pairs["left"].map(pos), pairs["right"].map(pos)]),
+                        epsilon=0.02)
+pairs = pairs.assign(v=index["v"].to_numpy())
+judgments = judgments.merge(pairs, on=["left", "right"])
+
+# 2. fit the model
+model = VaguePC(order_effect="estimate")      # or order_effect=1.0 for no order effect
+model.fit(judgments["left"], judgments["right"], judgments["outcome"],
+          vagueness=judgments["v"], judge=judgments["judge"])
+model.params_        # eta, nu0, gamma, c1, c2, tau
+model.strengths_     # strength of each item
+
+# 3. does vagueness change the propensity to tie? (two-sided likelihood-ratio test)
+model.test_vagueness()   # eta, LR, p_value, se, 95% interval
+
+# 4. probabilities of left, right and tie for a new judge
+model.predict_proba(["A", "B"], ["C", "A"], vagueness=[0.4, 0.0])
+```
+
+Options: `VaguePC(strength_term=False)` drops the dependence of ties on the strength
+difference; `judge_sharpness=False` fits without judge ids; `groups=` in `fit` handles
+items compared only within groups (as the scenes of REPID). `vagueness_index` accepts
+other membership functions (`membership="linear"` or `"gaussian"`), a restricted set of
+weightings (`weight_set="bounded"`) and other tolerances. The interface is in
+`vaguepc/api.py`; the lower-level functions used in the paper are in `vaguepc/model.py`
+and `vaguepc/vagueness.py`. `tests/test_api.py` shows a complete run on simulated data.
+
 ## Model
 
 Let $\theta_i$ be the strength of item $i$ and $d = \theta_i - \theta_j$. When item $i$
@@ -92,7 +153,9 @@ Analysis choices fixed before the votes are analysed (all in `vaguepc/config.py`
 | Tolerance | $\varepsilon = 0.02$ (sensitivity: 0 and 0.05) |
 | Order effect | estimated from control pairs; check with $\gamma = 1$ |
 
-## Installation
+## Reproducing the paper
+
+### Installation
 
 Python 3.10 or later.
 
@@ -103,7 +166,7 @@ pip install -r requirements.txt
 python scripts/download_data.py
 ```
 
-## Usage
+### Usage
 
 ```bash
 # tests: analytic gradients, quadrature accuracy and the two model forms
@@ -208,14 +271,17 @@ The full simulation factorial is much more expensive; reduce `--reps` or the fac
 ## Repository structure
 
 ```
-vaguepc/        library: config, data, vagueness, model, evaluation, simulation
+vaguepc/        library: api (public interface), config, data, vagueness, model,
+                evaluation, simulation
 scripts/        download, data summary, empirical analysis, convergence check,
                 descriptive tables, running example, simulation study
-tests/          gradient, quadrature and model-form checks
+tests/          gradient, quadrature, model-form and public-interface checks
 data/           downloaded data (not versioned)
 results/        outputs
 ```
 
 ## Citation and license
 
-Citation of the paper and license to be added.
+The code is released under the MIT license (see `LICENSE`): anyone may use, copy,
+modify and distribute it, for any purpose, provided the copyright notice is kept.
+Citation of the paper to be added.

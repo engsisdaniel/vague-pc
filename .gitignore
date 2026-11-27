@@ -7,3 +7,5 @@ __pycache__/
 .venv/
 .DS_Store
 .claude/
+*.egg-info/
+build/
