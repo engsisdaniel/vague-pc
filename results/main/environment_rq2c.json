@@ -1,0 +1,17 @@
+{
+  "timestamp_utc": "2026-12-07T01:11:27+00:00",
+  "vaguepc_version": "0.1.0",
+  "git_commit": "0f56edf5d626336fab54101c882e4e37a98fc8d7",
+  "python": "3.14.5",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "pandas": "3.1.0",
+  "platform": "macOS-26.7.3-x86_64-i386-64bit-Mach-O",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz",
+  "cpu_count": 8,
+  "memory_gb": 16.0,
+  "repid_revision": "62b05892a8b5344fa5fd2d321120a314b071ae97",
+  "n_nodes": 15,
+  "jobs": 3
+}

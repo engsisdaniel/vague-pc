@@ -1,6 +1,6 @@
 {
-  "data": 10.07846975326538,
-  "vagueness_index": 8.615141153335571,
+  "data": 63.57359170913696,
+  "vagueness_index": 33.71096396446228,
   "fit:davidson_beaver": 222.1345357610262,
   "step:index": 0.42749595642089844,
   "fit:restricted": 104564.76321538398,
@@ -33,5 +33,11 @@
   "fit:rq5_drop_colour_balance": 12693.294373170938,
   "fit:rq5_link_sqrt": 9425.509377435083,
   "step:rq5": 228294.6171169281,
-  "step:rq2": 153704.33431577682
+  "step:rq2": 153704.33431577682,
+  "fit:davidson_beaver_v": 113.77493042599963,
+  "fit:glickman_v": 363.8893733900004,
+  "fit:glickman": 141.71109753999917,
+  "fit:rao_kupper_v": 497.0657629899979,
+  "fit:rao_kupper": 107.2005670360013,
+  "step:rq2c": 104499.94471406937
 }
