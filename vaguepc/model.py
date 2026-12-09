@@ -46,9 +46,23 @@ propensity of dominated pairs
 (penumbral test); ``g`` is an even function of the strength difference, built from
 bounded smooth basis functions
 b_k(d) = 1 - exp(-(d / s_k)^2), so that g(d) = sum_k c_k b_k(d) is zero at d = 0 and
-tends to sum_k c_k as |d| grows; ``mixture`` mixes the base model with a component in which, with
+tends to sum_k c_k as |d| grows; ``tie_level`` adds lambda * m_ij to log nu_ij, with
+m_ij = (theta_i + theta_j) / 2 the mean strength of the pair (strength-dependent ties of
+Glickman, 2025, whose tie weight is linear in the mean strength; strengths are centred
+within each scene, so m_ij is the mean strength relative to the scene); ``mixture`` mixes the base model with a component in which, with
 probability lambda_ij = 1 - exp(-kappa v_ij), the pair is undecidable and the judge
 ties with probability psi or picks a side at random.
+
+Competitor: Rao–Kupper (``form="rao_kupper"``). A threshold model: with a = log gamma + d
+and margin h_ij > 0,
+
+    P(i > j) = expit(a - h_ij),  P(j > i) = expit(-a - h_ij),  P(i ~ j) = 1 - P(i > j) - P(j > i),
+
+so that the judge ties when the logistic difference of the two items falls within the
+margin (Rao and Kupper, 1967; the draw margin of TrueSkill is the normal analogue). The
+linear predictor of the other forms enters the log margin, log h_ij = log h_0 + eta * v_ij
+[+ ...]: vagueness widens the margin of indistinguishability. This form has no judge
+sharpness (tau = False).
 
 Estimation
 ----------
@@ -101,8 +115,11 @@ class Spec:
     strength_degree : number K of basis functions in g(d) = sum_{k<=K} c_k b_k(d); 0 for g = 0.
     mixture : use the mixture alternative instead of the vagueness term eta.
     estimate_gamma : estimate the order effect (otherwise it is fixed in the data).
-    form : "sequential" (main: tie decided first, free of beta_r; then the direction) or
-           "multiplicative" (beta_r multiplies the strengths in all three terms).
+    tie_level : add lambda * m_ij, m_ij the mean strength of the pair, to the tie
+           linear predictor (strength-dependent ties of Glickman, 2025).
+    form : "sequential" (main: tie decided first, free of beta_r; then the direction),
+           "multiplicative" (beta_r multiplies the strengths in all three terms) or
+           "rao_kupper" (threshold model for ties; requires tau = False and no mixture).
     fixed : parameters held at given values, e.g. {"eta": 0.0} for the null model.
     """
     name: str
@@ -113,12 +130,13 @@ class Spec:
     strength_degree: int = 0
     mixture: bool = False
     estimate_gamma: bool = False
+    tie_level: bool = False
     form: str = "sequential"
     fixed: dict = field(default_factory=dict)
 
     def global_names(self) -> list:
         names = ["log_gamma"] if self.estimate_gamma else []
-        names.append("log_nu0")
+        names.append("log_margin" if self.form == "rao_kupper" else "log_nu0")
         if self.eta and not self.mixture:
             names.append("eta")
         if self.delta:
@@ -126,6 +144,8 @@ class Spec:
         if self.zeta:
             names.append("zeta")
         names += [f"c{k}" for k in range(1, self.strength_degree + 1)]
+        if self.tie_level:
+            names.append("tie_level")
         if self.mixture:
             names += ["log_kappa", "logit_psi"]
         if self.tau:
@@ -149,6 +169,17 @@ EQUIVALENCE = Spec("equivalence", zeta=True, strength_degree=C.STRENGTH_DEGREE) 
 EQUIVALENCE_NULL = Spec("equivalence_eta0", zeta=True, strength_degree=C.STRENGTH_DEGREE,
                         fixed={"eta": 0.0})
 MIXTURE = Spec("mixture", mixture=True)
+
+# Competitors for the prediction of unseen judges (RQ2): three tie mechanisms, each without
+# and with the vagueness term, all without judge sharpness. The order effect is the one
+# fixed in the data (P11), so the strength-dependent order effect of Glickman (2025) is
+# not included: each real pair appears in a single orientation and it is not identified.
+DAVIDSON_BEAVER_V = Spec("davidson_beaver_v", tau=False)
+GLICKMAN = Spec("glickman", eta=False, tau=False, tie_level=True)
+GLICKMAN_V = Spec("glickman_v", tau=False, tie_level=True)
+RAO_KUPPER = Spec("rao_kupper", eta=False, tau=False, form="rao_kupper")
+RAO_KUPPER_V = Spec("rao_kupper_v", tau=False, form="rao_kupper")
+COMPETITORS = [DAVIDSON_BEAVER, DAVIDSON_BEAVER_V, GLICKMAN, GLICKMAN_V, RAO_KUPPER, RAO_KUPPER_V]
 
 
 def model_data(dataset: dict, log_gamma) -> dict:
@@ -181,6 +212,8 @@ class Model:
     """Objective, gradient, quadrature centres and predictive probabilities."""
 
     def __init__(self, spec: Spec, D: dict, n_nodes: int = C.N_NODES, block: int = 300_000):
+        if spec.form == "rao_kupper" and (spec.tau or spec.mixture):
+            raise ValueError("the Rao–Kupper form has no judge sharpness and no mixture")
         self.spec, self.D = spec, D
         self.names = spec.global_names()
         self.n, self.J = D["n_items"], D["n_judges"]
@@ -221,7 +254,8 @@ class Model:
         left, right, y, v = D["left"][idx], D["right"][idx], D["y"][idx], D["v"][idx]
         d = theta[left] - theta[right]
         lg = g["log_gamma"] if "log_gamma" in g else D["log_gamma"]
-        a_tie = np.full(len(idx), g["log_nu0"])               # log nu_ij
+        base_name = "log_margin" if s.form == "rao_kupper" else "log_nu0"
+        a_tie = np.full(len(idx), g[base_name])                # log nu_ij (log h_ij for Rao–Kupper)
         if "eta" in g:
             a_tie = a_tie + g["eta"] * v
         if "delta" in g:
@@ -236,9 +270,30 @@ class Model:
             basis.append(1.0 - e)
             a_tie = a_tie + c * basis[-1]
             g_prime = g_prime + c * 2 * d / sk ** 2 * e
+        if "tie_level" in g:
+            level = 0.5 * (theta[left] + theta[right])        # mean strength of the pair
+            a_tie = a_tie + g["tie_level"] * level
         is_l, is_r, is_t = (y == 0), (y == 1), (y == 2)
 
-        if s.form == "sequential":
+        if s.form == "rao_kupper":
+            h = np.exp(a_tie)
+            x = lg + d
+            # log P(tie) = -x + log(2 sinh h) - log(1 + e^{h - x}) - log(1 + e^{-h - x})
+            sp_a, sp_b = np.logaddexp(0.0, h - x), np.logaddexp(0.0, -h - x)
+            log_t = -x + h + np.log(-np.expm1(-2 * h)) - sp_a - sp_b
+            log_l, log_r = -np.logaddexp(0.0, h - x), -np.logaddexp(0.0, h + x)
+            if what == "probs":
+                return np.exp(log_l), np.exp(log_r), np.exp(log_t)
+            logp = np.choose(y, [log_l, log_r, log_t])
+            s_hx, s_hpx, s_mhx = expit(h - x), expit(h + x), expit(-h - x)
+            dx = np.choose(y, [s_hx, -s_hpx, -1 + s_hx + s_mhx])
+            dh = np.choose(y, [-s_hx, -s_hpx, 1 + 2 * np.exp(-2 * h) / -np.expm1(-2 * h) - s_hx + s_mhx])
+            dd = dx + dh * h * g_prime
+            dlg = dx
+            da = dh * h                                       # d ell / d log h_ij
+            dbeta = np.zeros(len(idx))
+            d2beta = np.zeros(len(idx))
+        elif s.form == "sequential":
             # stage 1, tie or not, free of beta: Davidson–Beaver with beta = 1
             t_l, t_r = lg + 0.5 * d, -0.5 * d
             m = np.maximum(np.maximum(t_l, t_r), a_tie)
@@ -272,7 +327,9 @@ class Model:
 
         # log-probability of the observed answer and its derivatives with respect to
         # d, log gamma, log nu_ij (a) and beta, for the base (non-mixture) form
-        if s.form == "sequential":
+        if s.form == "rao_kupper":
+            pass                                             # computed above
+        elif s.form == "sequential":
             nontie = ~is_t
             log_z = m + np.log(z)                                   # stable log-softmax
             log_dir = np.where(is_l, -np.logaddexp(0.0, -x), -np.logaddexp(0.0, x))
@@ -310,12 +367,14 @@ class Model:
             return ell
         if what == "curv":
             return w * dbeta, (None if s.mixture else d2beta)
-        grad_tl = w * dd
-        grad_tr = -grad_tl
+        # the mean-strength term moves both strengths in the same direction
+        lvl = da * g["tie_level"] / 2 if "tie_level" in g else 0.0
+        grad_tl = w * (dd + lvl)
+        grad_tr = w * (-dd + lvl)
         grad = {}
         if "log_gamma" in g:
             grad["log_gamma"] = w * dlg
-        grad["log_nu0"] = w * da
+        grad[base_name] = w * da
         if "eta" in g:
             grad["eta"] = w * da * v
         if "delta" in g:
@@ -324,6 +383,8 @@ class Model:
             grad["zeta"] = w * da * D["p0"][idx]
         for k in range(1, s.strength_degree + 1):
             grad[f"c{k}"] = w * da * basis[k - 1]
+        if "tie_level" in g:
+            grad["tie_level"] = w * da * level
         if s.mixture:
             grad["log_kappa"] = (q - p_db) * kappa * v * np.exp(-kappa * v) / p_mix
             grad["logit_psi"] = lam * psi * (1 - psi) * np.where(is_t, 1.0, -0.5) / p_mix
@@ -511,6 +572,8 @@ class Fit:
             g["tau"] = float(np.exp(g["log_tau"]))
         if "log_nu0" in g:
             g["nu0"] = float(np.exp(g["log_nu0"]))
+        if "log_margin" in g:
+            g["margin"] = float(np.exp(g["log_margin"]))
         return {"model": self.spec.name, "loglik": float(self.loglik), "success": self.success,
                 "iterations": self.iterations, "evaluations": int(self.evaluations),
                 "seconds": float(self.seconds), "grad_max": float(self.grad_max),
@@ -523,6 +586,8 @@ def _start(m: Model, base: Fit | None):
          "logit_psi": 0.0, "log_tau": np.log(C.TAU_START)}
     p_tie = max(float(np.mean(m.D["y"] == 2)), 1e-3)
     g["log_nu0"] = np.log(2 * p_tie / (1 - p_tie))   # Davidson tie rate at equal strengths
+    g["log_margin"] = np.log(2 * np.arctanh(min(p_tie, 0.99)))   # Rao–Kupper: P(tie | d = 0) = tanh(h / 2)
+    g["tie_level"] = 0.0
     g.update({f"c{k}": 0.0 for k in range(1, 5)})
     theta = np.zeros(m.n)
     if base is not None:                              # warm start from a previous fit
@@ -538,6 +603,7 @@ GLOBAL_BOUNDS = {"log_gamma": (-3.0, 3.0), "log_nu0": (-15.0, 15.0), "eta": (-20
                  "delta": (-20.0, 20.0), "zeta": (-20.0, 20.0), "log_kappa": (-12.0, 5.0), "logit_psi": (-8.0, 8.0),
                  "log_tau": (float(np.log(1e-3)), float(np.log(5.0)))}
 GLOBAL_BOUNDS.update({f"c{k}": (-20.0, 20.0) for k in range(1, 5)})
+GLOBAL_BOUNDS.update({"log_margin": (-12.0, 4.0), "tie_level": (-20.0, 20.0)})
 
 
 def fit(spec: Spec, D: dict, base: Fit | None = None, rounds: int = C.FIT_ROUNDS, maxiter: int = 1000,

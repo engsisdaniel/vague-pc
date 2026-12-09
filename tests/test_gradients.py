@@ -29,6 +29,10 @@ SPECS = [
     M.MIXTURE.replace(name="mixture_no_tau", tau=False),
     M.PROPOSED.replace(name="proposed_multiplicative", form="multiplicative"),
     M.MIXTURE.replace(name="mixture_multiplicative", form="multiplicative"),
+    *M.COMPETITORS[1:],
+    M.GLICKMAN_V.replace(name="glickman_v_tau_g", tau=True, strength_degree=2),
+    M.RAO_KUPPER_V.replace(name="rao_kupper_v_gamma", estimate_gamma=True),
+    M.RAO_KUPPER_V.replace(name="rao_kupper_v_level_g", tie_level=True, strength_degree=2),
 ]
 
 

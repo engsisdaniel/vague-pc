@@ -69,7 +69,11 @@ model.test_vagueness()   # eta, LR, p_value, se, 95% interval
 model.predict_proba(["A", "B"], ["C", "A"], vagueness=[0.4, 0.0])
 ```
 
-Options: `VaguePC(strength_term=False)` drops the dependence of ties on the strength
+Options: `VaguePC(vagueness_term=False)` drops $\eta\,v_{ij}$ from the tie propensity,
+so the model needs no vagueness index (useful when no independent description of the
+items exists; in the paper, the vagueness term separates a cause of ties but adds little
+to the prediction of unseen judges, which comes mostly from $g$ and the judge sharpness);
+`strength_term=False` drops the dependence of ties on the strength
 difference; `judge_sharpness=False` fits without judge ids; `groups=` in `fit` handles
 items compared only within groups (as the scenes of REPID). `vagueness_index` accepts
 other membership functions (`membership="linear"` or `"gaussian"`), a restricted set of
@@ -169,10 +173,12 @@ python scripts/download_data.py
 ### Usage
 
 ```bash
-# tests: analytic gradients, quadrature accuracy and the two model forms
+# tests: analytic gradients, quadrature accuracy, the two model forms and the
+# recovery of the competitors' parameters
 python tests/test_gradients.py
 python tests/test_quadrature.py
 python tests/test_forms.py
+python tests/test_competitors.py
 
 # descriptive summary of the data
 python scripts/inspect_data.py
@@ -187,6 +193,11 @@ python scripts/run_analysis.py --steps all --scenes 150 --min-votes 10 --folds 2
 caffeinate -i python scripts/run_analysis.py --steps index,refine,rq1,rq1d,rq4,rq5,rq2 --refine --se --nodes 15 --jobs 3
 python scripts/check_convergence.py
 python scripts/describe_ties.py
+
+# competitors for RQ2 (same folds of judges); --with-proposed cross-validates the
+# proposed model again in the same run, so that its differences to the competitors get
+# standard errors across judges (slow: as long as the proposed model in rq2)
+caffeinate -i python scripts/run_analysis.py --steps rq2c --with-proposed --nodes 15 --jobs 3
 python scripts/describe_ties.py --strengths davidson_beaver
 
 # sensitivity to the selection of judges: descriptive check (minutes), with the same
@@ -211,6 +222,7 @@ Research questions answered by `scripts/run_analysis.py`:
 | `rq1` | is there an effect of vagueness on the tie propensity, in either direction ($\eta \ne 0$, two-sided likelihood-ratio test)? | `rq1.json` |
 | `rq1d` | is the effect of vagueness explained by equivalence on the dimensions? (diagnostic: adds $\zeta\,P^{0}_{ij}$ to $\log\nu_{ij}$) | `rq1_equivalence.json` |
 | `rq2` | does the model predict judgments of unseen judges better than Davidson–Beaver? (also RQ3: tie scores and calibration) | `rq2_rq3_cross_validation.json`, `rq3_calibration_*.csv` |
+| `rq2c` | does the vagueness index improve the prediction of unseen judges whatever the tie mechanism? Davidson–Beaver, strength-dependent ties (Glickman, 2025) and the Rao–Kupper threshold, each without and with $\eta\,v_{ij}$; two-sided test of $\eta$ within each mechanism | `rq2_competitors.json`, `rq2_competitors_judge_loglik.npz`, `rq3_calibration_competitors_*.csv` |
 | `rq4` | do dominated pairs show excess ties (penumbral test)? | `rq4.json` |
 | `rq5` | are the sign and significance of $\hat\eta$ robust to the designer's choices in the construction of the index? | `rq5_sensitivity.csv` |
 
@@ -221,6 +233,16 @@ low-accuracy group, as a descriptive check of judge selection. It also checks th
 direction of the answer (`direction_by_v*.csv`): under the mixture alternative a vague
 pair is sometimes answered at random, so the weaker item would win more often as
 $v_{ij}$ grows; under the proposed model the direction does not depend on $v_{ij}$.
+
+In `rq2c`, the strength-dependent ties of Glickman (2025) add $\lambda\,m_{ij}$ to
+$\log\nu_{ij}$, with $m_{ij} = (\theta_i + \theta_j)/2$ the mean strength of the pair;
+strengths are centred within each scene, so $m_{ij}$ is relative to the scene. Glickman's
+strength-dependent order effect is left out, because each real pair appears in a single
+orientation and the order effect is fixed by the control pairs (P11). In the
+Rao–Kupper threshold model, $P(i \succ j) = \operatorname{expit}(a - h_{ij})$ and
+$P(j \succ i) = \operatorname{expit}(-a - h_{ij})$, with $a = \log\gamma + d_{ij}$ and
+margin $\log h_{ij} = \log h_0 + \eta\,v_{ij}$, so vagueness widens the margin of
+indistinguishability. None of the competitors has judge sharpness.
 
 `scripts/check_convergence.py` checks that no point with $\eta = 0$ obtained from any
 stored fit beats the stored null fit (`convergence_check.json`).
@@ -266,7 +288,10 @@ The full simulation factorial is much more expensive; reduce `--reps` or the fac
   time and iterations of every fit.
 * The stored results were produced before this repository was created, so their
   `environment.json` files record `git_commit: null`; they correspond to the initial
-  commit of the repository (`vaguepc` 0.1.0).
+  commit of the repository (`vaguepc` 0.1.0). The competitors of RQ2 (`rq2c`) were run
+  later, with the commit that added them; their environment is in
+  `results/main/environment_rq2c.json`, whose `git_commit` field records the commit the
+  code was based on (the competitors themselves were committed right after the run).
 
 ## Repository structure
 

@@ -6,7 +6,7 @@ Two entry points, independent of the REPID analysis in ``data`` and ``config``:
     Pairwise vagueness index from suitability scores of the items on F dimensions.
 ``VaguePC``
     The paired comparison model with ties of the paper: tie propensity that depends on
-    the vagueness index and on the strength difference, and judge-level sharpness that
+    the vagueness index (optional) and on the strength difference, and judge-level sharpness that
     acts only on the direction of the answer. Fit, test the effect of vagueness and
     predict answers of new judges.
 
@@ -80,6 +80,11 @@ class VaguePC:
 
     Parameters
     ----------
+    vagueness_term : include eta v_ij in the tie propensity. With False the model has no
+        vagueness index (log nu_ij = log nu_0 + g(d)): ties still depend on the strength
+        difference and the direction on the judge sharpness, but the model no longer
+        separates vagueness from the other causes of ties; ``vagueness`` is then not
+        needed and ``test_vagueness`` is unavailable.
     strength_term : include g(d), the dependence of ties on the strength difference.
     judge_sharpness : include the judge-level sharpness beta_r (needs judge ids).
     order_effect : "estimate" to estimate gamma, or a fixed positive value of gamma
@@ -87,8 +92,9 @@ class VaguePC:
     n_nodes : Gauss–Hermite nodes per judge in the marginal likelihood.
     """
 
-    def __init__(self, strength_term: bool = True, judge_sharpness: bool = True,
-                 order_effect="estimate", n_nodes: int = 15):
+    def __init__(self, vagueness_term: bool = True, strength_term: bool = True,
+                 judge_sharpness: bool = True, order_effect="estimate", n_nodes: int = 15):
+        self.vagueness_term = vagueness_term
         self.strength_term = strength_term
         self.judge_sharpness = judge_sharpness
         self.order_effect = order_effect
@@ -96,7 +102,7 @@ class VaguePC:
 
     # ------------------------------------------------------------------ helpers
     def _spec(self, **fixed) -> M.Spec:
-        return M.Spec("vaguepc", eta=True, tau=self.judge_sharpness,
+        return M.Spec("vaguepc", eta=self.vagueness_term, tau=self.judge_sharpness,
                       strength_degree=C.STRENGTH_DEGREE if self.strength_term else 0,
                       estimate_gamma=(self.order_effect == "estimate"), fixed=dict(fixed))
 
@@ -115,8 +121,15 @@ class VaguePC:
                 "n_items": len(self.items_), "n_judges": n_judges,
                 "item_group": self.groups_, "log_gamma": log_gamma}
 
+    def _vagueness(self, vagueness, n: int) -> np.ndarray:
+        if not self.vagueness_term:
+            return np.zeros(n)
+        if vagueness is None:
+            raise ValueError("vagueness is required when vagueness_term=True")
+        return np.asarray(vagueness, dtype=float)
+
     # ---------------------------------------------------------------------- fit
-    def fit(self, left, right, outcome, *, vagueness, judge=None, groups=None,
+    def fit(self, left, right, outcome, *, vagueness=None, judge=None, groups=None,
             verbose: bool = False) -> "VaguePC":
         """Fit the model by penalised maximum marginal likelihood.
 
@@ -124,12 +137,14 @@ class VaguePC:
         ----------
         left, right : item labels of each judgment; ``left`` is the item shown first.
         outcome : "left", "right" or "tie" (or 0, 1, 2) for each judgment.
-        vagueness : vagueness index of the pair of each judgment (see ``vagueness_index``).
+        vagueness : vagueness index of the pair of each judgment (see ``vagueness_index``);
+            required when ``vagueness_term`` is True, ignored otherwise.
         judge : judge label of each judgment; required when ``judge_sharpness`` is True.
         groups : optional mapping {item label: group}, for items compared only within
             groups (strengths are centred within each group); one group by default.
         """
         left, right = pd.Index(left), pd.Index(right)
+        vagueness = self._vagueness(vagueness, len(left))
         if not (len(left) == len(right) == len(outcome) == len(vagueness)):
             raise ValueError("left, right, outcome and vagueness must have the same length")
         self.items_ = pd.Index(pd.unique(np.concatenate([left.to_numpy(object), right.to_numpy(object)])))
@@ -172,7 +187,8 @@ class VaguePC:
     def params_(self) -> dict:
         """Global parameters on their natural scale."""
         g = self._fit.globals()
-        out = {"eta": float(g["eta"]), "nu0": float(np.exp(g["log_nu0"]))}
+        out = {"eta": float(g["eta"])} if "eta" in g else {}
+        out["nu0"] = float(np.exp(g["log_nu0"]))
         out["gamma"] = float(np.exp(g["log_gamma"])) if "log_gamma" in g else float(
             np.exp(self._D["log_gamma"]))
         for k in range(1, C.STRENGTH_DEGREE + 1):
@@ -188,6 +204,8 @@ class VaguePC:
         The interval uses the standard error from the curvature of the profile
         log-likelihood at eta +/- 0.05 (two extra fits); set ``interval=False`` to skip it.
         """
+        if not self.vagueness_term:
+            raise RuntimeError("the model was fitted with vagueness_term=False")
         if self._null is None:
             self._null = M.fit(self._spec(eta=0.0), self._D, base=self._fit, n_nodes=self.n_nodes)
         lr = max(2.0 * (self._fit.loglik - self._null.loglik), 0.0)
@@ -198,13 +216,13 @@ class VaguePC:
                         "at_optimum": se["at_optimum"]})
         return out
 
-    def predict_proba(self, left, right, vagueness) -> pd.DataFrame:
+    def predict_proba(self, left, right, vagueness=None) -> pd.DataFrame:
         """Probabilities of left, right and tie for a new judge (sharpness integrated
         over its estimated distribution), for pairs of items seen in the fit."""
         li, ri = self._item_index(left), self._item_index(right)
         n = len(li)
         D = self._data(li, ri, np.zeros(n, dtype=np.int8), np.zeros(n, dtype=np.int64),
-                       np.asarray(vagueness, dtype=float))
+                       self._vagueness(vagueness, n))
         m = M.Model(self._fit.spec, D, n_nodes=self.n_nodes)
         p = m.marginal_probs(self._fit.par)
         return pd.DataFrame(p, columns=["p_left", "p_right", "p_tie"])

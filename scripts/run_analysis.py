@@ -16,6 +16,13 @@ rq1    effect of vagueness on the tie propensity (eta > 0): Davidson–Beaver, r
        comparison and gets only its estimate and likelihood ratio.
 rq2    out-of-sample log score by judge for Davidson–Beaver, the restricted model and the
        proposed model (also produces the RQ3 tie scores and calibration).
+rq2c   competitors for RQ2: three tie mechanisms (Davidson–Beaver, strength-dependent ties
+       of Glickman, 2025, and the Rao–Kupper threshold), each without and with the
+       vagueness term eta * v_ij, all without judge sharpness. Fits on all the data with
+       the two-sided likelihood ratio test of eta within each mechanism, and
+       cross-validation with the same folds of judges as rq2. With --with-proposed the
+       proposed model is cross-validated again in the same run (slow), so that its
+       difference to each competitor gets a standard error across judges.
 refine bring the nested pairs of RQ1 to their optima: refit the proposed null from the
        best eta = 0 point of any stored fit, then cross-refit each pair (use --refine).
 rq1d   diagnostic of RQ1: the proposed model with the term zeta * p0_ij (equivalence on
@@ -299,6 +306,47 @@ class Analysis:
             E.calibration(p, self.D["y"]).to_csv(self.out / f"rq3_calibration_{name}.csv", index=False)
         return cv["summary"]
 
+    def rq2c(self, with_proposed: bool = False):
+        """Competitors for RQ2 (see the module docstring)."""
+        from scipy.stats import chi2
+        pairs = [(M.DAVIDSON_BEAVER_V, M.DAVIDSON_BEAVER), (M.GLICKMAN_V, M.GLICKMAN),
+                 (M.RAO_KUPPER_V, M.RAO_KUPPER)]
+        db = self.get_fit(M.DAVIDSON_BEAVER)
+        fits, tests = {db.spec.name: db}, {}
+        for alt_spec, null_spec in pairs:
+            alt, null = self.get_nested(alt_spec, null_spec, base=db, refine=False)
+            fits[alt.spec.name], fits[null.spec.name] = alt, null
+            lr = max(2 * (alt.loglik - null.loglik), 0.0)
+            tests[null_spec.name] = {"eta": float(alt.globals()["eta"]), "LR": float(lr),
+                                     "p_two_sided": float(chi2.sf(lr, 1))}
+        specs = list(M.COMPETITORS)
+        start = {name: f for name, f in fits.items()}
+        if with_proposed:
+            prop = self.get_fit(M.PROPOSED)
+            specs.append(M.PROPOSED)
+            start[prop.spec.name] = prop
+        cv = E.cross_validate(self.D, specs, start=start, k=self.n_folds, n_nodes=self.n_nodes,
+                              jobs=self.jobs, verbose=self.verbose)
+        ll, n_votes = cv["judge_loglik"], np.bincount(self.D["judge"], minlength=self.D["n_judges"])
+
+        def delta(a, b):                       # log score of a minus that of b, per vote
+            diff = ll[a] - ll[b]
+            return {"delta_log_score": float(diff.sum() / n_votes.sum()),
+                    "delta_log_score_se": E._ratio_se(diff, n_votes.astype(float))}
+        comparisons = {f"{a.name}_vs_{b.name}": delta(a.name, b.name) for a, b in pairs}
+        if with_proposed:
+            comparisons.update({f"proposed_vs_{s.name}": delta("proposed", s.name)
+                                for s in M.COMPETITORS})
+        res = {"fits": {n: f.summary() for n, f in fits.items()}, "tests_eta": tests,
+               "cross_validation": cv["summary"], "comparisons": comparisons}
+        _dump(res, self.out / "rq2_competitors.json")
+        np.savez_compressed(self.out / "rq2_competitors_judge_loglik.npz",
+                            n_votes=n_votes, **{k: v for k, v in ll.items()})
+        for name, p in cv["p_tie"].items():
+            E.calibration(p, self.D["y"]).to_csv(self.out / f"rq3_calibration_competitors_{name}.csv", index=False)
+        return {"tests_eta": tests, "comparisons": comparisons,
+                "log_score": {k: v["log_score"] for k, v in cv["summary"]["models"].items()}}
+
     def rq4(self):
         res_ = self.get_fit(M.RESTRICTED, base=self.get_fit(M.DAVIDSON_BEAVER))
         prop = self.get_fit(M.PROPOSED, base=res_)
@@ -430,7 +478,7 @@ def _rq5_variant(task, analysis=None, base=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--group", default=C.GROUP_MAIN, choices=[C.GROUP_MAIN, C.GROUP_LOW_ACCURACY])
-    ap.add_argument("--steps", default="all", help="comma-separated: index,refine,rq1,rq1d,rq2,rq4,rq5 or all")
+    ap.add_argument("--steps", default="all", help="comma-separated: index,refine,rq1,rq1d,rq2,rq2c,rq4,rq5 or all")
     ap.add_argument("--scenes", type=int, default=None, help="random subsample of scenes (quick runs)")
     ap.add_argument("--min-votes", type=int, default=0,
                     help="keep judges with at least this many votes (quick test runs only)")
@@ -445,9 +493,11 @@ def main():
                     help="with --variants: refit those variants from the main proposed fit, ignoring stored fits")
     ap.add_argument("--refine", action="store_true",
                     help="cross-refit nested pairs until both are at their optima (slower, needed for the tests)")
+    ap.add_argument("--with-proposed", action="store_true",
+                    help="rq2c only: cross-validate the proposed model again with the competitors (slow)")
     ap.add_argument("--quiet", action="store_true", help="do not print the progress of each fit")
     a = ap.parse_args()
-    steps = ["index", "rq1", "rq1d", "rq2", "rq4", "rq5"] if a.steps == "all" else a.steps.split(",")
+    steps = ["index", "rq1", "rq1d", "rq2", "rq2c", "rq4", "rq5"] if a.steps == "all" else a.steps.split(",")
     an = Analysis(a.group, a.scenes, not a.quiet, a.min_votes, a.nodes, a.folds, a.jobs, refine=a.refine)
     for s in steps:
         t = time.time()
@@ -456,10 +506,11 @@ def main():
         if s == "rq5" and only and a.refit:
             an.clear_rq5_fits(only)
         res = (an.rq1(a.se) if s == "rq1" else an.rq1d(a.se) if s == "rq1d" else an.refine_step() if s == "refine"
-               else an.rq5(a.se, a.jobs, only) if s == "rq5" else getattr(an, s)())
+               else an.rq5(a.se, a.jobs, only) if s == "rq5"
+               else an.rq2c(a.with_proposed) if s == "rq2c" else getattr(an, s)())
         an.record(f"step:{s}", time.time() - t)
         an._log(f"step {s} done in {time.time() - t:.0f} s")
-        if s in ("index", "rq1", "rq1d", "rq4", "refine"):
+        if s in ("index", "rq1", "rq1d", "rq2c", "rq4", "refine"):
             print(json.dumps(res, indent=2, default=float)[:3000])
 
 

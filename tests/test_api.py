@@ -40,7 +40,24 @@ def test_fit_test_predict():
     assert np.allclose(m.strengths_.groupby(lambda s: groups[s]).sum(), 0.0, atol=1e-8)
 
 
+def test_without_vagueness_term():
+    left, right, outcome, v, judge, groups = _data()
+    full = VaguePC(order_effect=1.0).fit(left, right, outcome, vagueness=v, judge=judge, groups=groups)
+    m = VaguePC(vagueness_term=False, order_effect=1.0).fit(left, right, outcome, judge=judge,
+                                                              groups=groups)
+    assert "eta" not in m.params_ and m.loglik_ <= full.loglik_ + 1e-6   # nested in the full model
+    p = m.predict_proba(left[:10], right[:10])
+    assert np.allclose(p.sum(axis=1), 1.0)
+    try:
+        m.test_vagueness()
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("test_vagueness should fail without the vagueness term")
+
+
 if __name__ == "__main__":
     test_vagueness_index()
     test_fit_test_predict()
+    test_without_vagueness_term()
     print("all api checks passed")
